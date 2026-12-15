@@ -1,0 +1,95 @@
+{
+  "name": "ЛР3 · Відгуки пацієнтів «Галмед» → Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list",
+          "cachedResultName": "Відгуки пацієнтів клініки «Галмед» (Відповіді)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1419739370,
+          "mode": "list",
+          "cachedResultName": "Відповіді форми (1)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        },
+        "event": "rowAdded",
+        "options": {
+          "valueRender": "FORMATTED_VALUE",
+          "dateTimeRenderOption": "FORMATTED_STRING"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_CHAT_ID",
+        "text": "=🩺 Новий відгук пацієнта — клініка «Галмед»\n\n👤 Пацієнт: {{ $json[\"Ім'я пацієнта\"] }}\n🏥 Фахівець: {{ $json[\"Фахівець\"] }}\n👨‍⚕️ Лікар: {{ $json[\"Ім'я лікаря\"] }}\n⭐ Оцінка лікаря: {{ $json[\"Оцінка лікаря\"] }}/5\n🛋 Умови прийому: {{ $json[\"Оцінка умов прийому\"] }}/5\n🔬 Якість діагностики: {{ $json[\"Якість діагностики\"] }}/5\n📊 Середня оцінка: {{ ((Number($json[\"Оцінка лікаря\"]) + Number($json[\"Оцінка умов прийому\"]) + Number($json[\"Якість діагностики\"])) / 3).toFixed(1) }}\n📅 Дата прийому: {{ $json[\"Дата прийому\"] }}\n💬 Коментар: {{ $json[\"Коментар\"] || '—' }}\n{{ ((Number($json[\"Оцінка лікаря\"]) + Number($json[\"Оцінка умов прийому\"]) + Number($json[\"Якість діагностики\"])) / 3) < 3 ? '⚠️ Низька оцінка — зв’яжіться з пацієнтом!' : '' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Telegram: новий відгук",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ЛР3 · Відгуки пацієнтів → Telegram\n1. У тригері оберіть Credentials **Google Sheets Trigger OAuth2 API**, документ і аркуш зі списку.\n2. У вузлі Telegram оберіть облікові дані бота з ЛР2 і вставте свій Chat ID (з @userinfobot).\n3. Отримувач має натиснути **Start** у чаті з ботом, інакше буде помилка Forbidden.\n4. **Publish** — тригер перевіряє таблицю щохвилини.",
+        "height": 240,
+        "width": 620,
+        "color": 5
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 937",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -20
+      ]
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Telegram: новий відгук",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv"
+  }
+}

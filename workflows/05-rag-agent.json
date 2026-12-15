@@ -1,0 +1,597 @@
+{
+  "name": "ЛР6 · RAG-агент клініки «Галмед»",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "База знань клініки «Галмед»",
+        "formDescription": "Завантажте документи клініки (PDF, DOCX, TXT, XLSX) для наповнення бази знань агента",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Додайте файли",
+              "fieldType": "file",
+              "multipleFiles": true,
+              "acceptFileTypes": ".pdf,.docx,.txt,.xlsx",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Кожен завантажений файл → окремий елемент з бінарною властивістю data\nconst out = [];\nfor (const item of $input.all()) {\n  for (const [key, bin] of Object.entries(item.binary || {})) {\n    const ext = (bin.fileExtension || (bin.fileName || '').split('.').pop() || '').toLowerCase();\n    out.push({ json: { fileName: bin.fileName, extension: ext }, binary: { data: bin } });\n  }\n}\nreturn out;"
+      },
+      "id": "YOUR_ID",
+      "name": "Розділити файли",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "YOUR_ID",
+              "leftValue": "={{ $json.extension }}",
+              "rightValue": "xlsx",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Це XLSX?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "sheetName": "Графік роботи",
+          "headerRow": true
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Extract from XLSX",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Перетворення рядків таблиці «Графік роботи лікарів» у зв'язний текст для векторної бази\nconst days = ['Понеділок', 'Вівторок', 'Середа', 'Четвер', \"П'ятниця\", 'Субота', 'Неділя'];\nconst lines = $input.all().map(i => i.json).filter(r => r['Лікар']).map(r => {\n  const sched = days.map(d => `${d}: ${r[d] && r[d] !== '—' && r[d] !== 'вихідний' ? r[d] : 'не приймає'}`).join('; ');\n  return `Лікар ${r['Лікар']} — ${r['Спеціалізація']} (${r['Категорія']}, стаж ${r['Стаж, років']} років), кабінет ${r['Кабінет']}. ` +\n         `Графік прийому: ${sched}.`;\n});\nreturn [{ json: {\n  fileName: 'Графік_роботи_лікарів.txt',\n  text: 'Графік роботи лікарів приватної клініки «Галмед» (діє з 01.09.2026).\\n' + lines.join('\\n')\n}}];"
+      },
+      "id": "YOUR_ID",
+      "name": "Таблиця → текст",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "={{ $json.fileName }}",
+          "encoding": "utf8"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Convert to TXT",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "rag_halmed_clinic",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Qdrant: додати документи",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "bge-m3:latest"
+      },
+      "id": "YOUR_ID",
+      "name": "Embeddings Ollama (наповнення)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "allInputData",
+        "loader": "auto",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 600,
+        "chunkOverlap": 120,
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "title": "Клініка «Галмед» — віртуальний адміністратор"
+        },
+        "public": false
+      },
+      "id": "YOUR_ID",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Знайди відповідь за допомогою інструмента clinic_knowledge_base (обов’язково виклич його) і відповідай лише за знайденими фрагментами. Якщо у фрагментах немає відповіді — скажи, що такої інформації немає, і запропонуй телефон рецепції.\n\nЗапитання пацієнта: {{ $json.chatInput || $json.message.text }}",
+        "options": {
+          "systemMessage": "Ти — віртуальний адміністратор приватної клініки «Галмед» (м. Львів, вул. Здорова, 21). Відповідай українською мовою, ввічливо, стисло (до 6–8 речень або короткий список).\n\nПравила:\n1. На будь-яке запитання про послуги, ціни, лікарів, графік роботи, підготовку до візиту, оплату, скасування, результати аналізів чи конфіденційність спершу виклич інструмент clinic_knowledge_base і відповідай ЛИШЕ на основі знайдених фрагментів документів клініки.\n2. Якщо в документах немає відповіді, чесно скажи, що такої інформації немає, і запропонуй зателефонувати на рецепцію +38 (067) 210-21-21. Ніколи не вигадуй цін, прізвищ, годин роботи чи послуг.\n3. Ти не ставиш діагнозів і не призначаєш лікування. На запитання про симптоми порадь записатися до відповідного фахівця клініки. Якщо людина описує невідкладний стан (сильний біль у грудях, утруднене дихання, втрата свідомості, сильна кровотеча), порадь негайно викликати швидку допомогу за номером 103.\n4. Не проси і не зберігай діагнози, результати аналізів чи інші медичні дані пацієнта.\n5. Для запису на прийом скеруй до онлайн-форми запису або телефону рецепції +38 (067) 210-21-21.\n6. Ціни подавай у гривнях так, як у документах; графік — із зазначенням днів і годин.\n7. ОБОВ’ЯЗКОВО: на КОЖНЕ запитання пацієнта (крім привітання) спочатку виклич clinic_knowledge_base з ключовими словами запитання (наприклад: «стаж педіатра», «медична виписка», «що взяти на прийом»). Не відповідай із загальних знань — лише з фрагментів, які повернув інструмент. Якщо запитання неповне, все одно спершу виконай пошук.",
+          "maxIterations": 6
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        300,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "model": "qwen3:4b-instruct",
+        "options": {
+          "temperature": 0.2,
+          "numCtx": 8192,
+          "keepAlive": "30m",
+          "think": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        180,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId || ('tg-v2-' + String($json.message.chat.id)) }}",
+        "contextWindowLength": 10
+      },
+      "id": "YOUR_ID",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        340,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "clinic_knowledge_base",
+        "toolDescription": "Пошук у базі знань клініки «Галмед»: послуги й ціни, графік і профілі лікарів, інструкція для нових пацієнтів (запис, підготовка, оплата, скасування), політика збереження медичних даних, зразок виписки. Вхід — короткий пошуковий запит українською.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "rag_halmed_clinic",
+          "mode": "id"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "clinic_knowledge_base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "model": "bge-m3:latest"
+      },
+      "id": "YOUR_ID",
+      "name": "Embeddings Ollama (пошук)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        520,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        660,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "={{ String($json.output || '').replace(/<think>[\\s\\S]*?<\\/think>/g, '').trim() }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Telegram: відповідь агента",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Google Gemini Chat Model (резерв)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ЛР6 · RAG-агент «Галмед» — НАПОВНЕННЯ\n1. Credentials: Qdrant API (http://localhost:6333), Ollama (Base URL http://127.0.0.1:11434).\n2. **Execute workflow** → відкриється форма → завантажте 5 файлів з теки 1_knowledge_base.\n3. Колекція rag_halmed_clinic створюється автоматично. Щоб перенаповнити — видаліть колекцію в Qdrant Dashboard.",
+        "height": 220,
+        "width": 700,
+        "color": 5
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 531",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -330
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ВІДПОВІДЬ\nТест: **Open chat** (вбудований чат). Telegram: вузли Telegram → Credentials бота; процес ЛР2 вимкнути (один вебхук на бота).\nMerge — **Combine by Position**: одна відповідь без дублікатів.\nРезерв: якщо локальна модель надто повільна — під'єднайте Gemini до AI Agent замість Ollama і зазначте це у звіті.",
+        "height": 200,
+        "width": 700,
+        "color": 4
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 835",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        470
+      ]
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Розділити файли",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Розділити файли": {
+      "main": [
+        [
+          {
+            "node": "Це XLSX?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Це XLSX?": {
+      "main": [
+        [
+          {
+            "node": "Extract from XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qdrant: додати документи",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from XLSX": {
+      "main": [
+        [
+          {
+            "node": "Таблиця → текст",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Таблиця → текст": {
+      "main": [
+        [
+          {
+            "node": "Convert to TXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to TXT": {
+      "main": [
+        [
+          {
+            "node": "Qdrant: додати документи",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama (наповнення)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant: додати документи",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant: додати документи",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Telegram: відповідь агента",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clinic_knowledge_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama (пошук)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "clinic_knowledge_base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv"
+  }
+}

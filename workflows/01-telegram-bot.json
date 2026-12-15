@@ -1,0 +1,487 @@
+{
+  "name": "ЛР2 · Telegram-бот клініки «Галмед»",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "YOUR_ID",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "Напрямки лікування",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Напрямки лікування"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "YOUR_ID",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "Умови прийому",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Умови прийому"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "YOUR_ID",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "Ціни на послуги",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ціни на послуги"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "YOUR_ID",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "Контакти та запис",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Контакти та запис"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "YOUR_ID",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Старт"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Інше повідомлення"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Маршрутизація (Switch)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "🏥 Напрямки лікування клініки «Галмед»\n\n🩺 Терапія та сімейна медицина — консультації дорослих, профогляди, довідки (від 500 грн). Лікар: Бондар Т.М.\n❤️ Кардіологія — консультація, ЕКГ, Холтер-моніторинг, ЕхоКГ (від 350 грн). Лікар: Мельник О.В.\n🧴 Дерматологія — дерматоскопія, лікування шкіри, видалення новоутворень (від 300 грн). Лікар: Коваль А.І.\n👶 Педіатрія — огляди дітей 0–18 років, довідки (від 650 грн). Лікар: Гнатів І.Р.\n🌸 Гінекологія — профогляди, кольпоскопія (від 650 грн). Лікар: Савчук Н.П.\n🔎 УЗД-діагностика — черевна порожнина, щитоподібна залоза, серце (від 550 грн). Лікар: Ткач В.О.\n🧪 Лабораторія — забір аналізів щодня з 08:00, результати онлайн (від 220 грн)\n\nПовний прайс — на рецепції або за телефоном +38 (067) 210-21-21.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Напрямки лікування",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "🗓 Умови прийому у клініці «Галмед»\n\n⏰ Графік: Пн–Пт 08:00–20:00, Сб 09:00–15:00, Нд — вихідний\n📝 Запис: за телефоном +38 (067) 210-21-21 або через онлайн-форму\n⌛ Прийом точно за записом, без черг; стандартна консультація — 30 хв\n🛋 Комфортна зона очікування; прийдіть за 15 хв до візиту для оформлення карти\n🪪 Візьміть паспорт/ID-картку та результати попередніх обстежень\n🧪 Аналізи крові — натщесерце (8–12 год без їжі)\n💳 Оплата готівкою, карткою або за полісом страхових компаній-партнерів\n📲 Результати аналізів — в особистому кабінеті за 1–2 робочі дні\n🔁 Скасування чи перенесення — не пізніше ніж за 24 год\n🧒 Діти до 14 років — у супроводі одного з батьків\n📍 Адреса: м. Львів, вул. Здорова, 21",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Умови прийому",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Вітаємо у приватній клініці «Галмед»! 👋\nЯ — довідковий бот клініки. Оберіть потрібний розділ у меню нижче:\n\n🏥 Напрямки лікування — спеціалізації та лікарі\n🗓 Умови прийому — графік, запис, оплата, підготовка\n💳 Ціни на послуги — вартість основних послуг\n📞 Контакти та запис — адреса, телефон, онлайн-запис",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Напрямки лікування",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Умови прийому",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Ціни на послуги",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Контакти та запис",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Привітання (/start)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "🤖 Дякуємо за повідомлення! Я довідковий бот і відповідаю на запити через кнопки меню.\n\nЩоб записатися на прийом або поставити запитання лікарю, зателефонуйте на рецепцію: +38 (067) 210-21-21 (Пн–Пт 08:00–20:00, Сб 09:00–15:00).\n\nОберіть розділ у меню нижче 👇",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Напрямки лікування",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Умови прийому",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Ціни на послуги",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Контакти та запис",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Стандартна відповідь",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ЛР2 · Варіант 21 · Клініка «Галмед»\nПісля імпорту оберіть у кожному вузлі Telegram облікові дані (Credentials → Telegram API з токеном від BotFather) і натисніть **Publish / Active**.\n\n⚠️ Telegram Trigger працює через вебхук: n8n має бути запущений з WEBHOOK_URL = адреса тунелю (див. 0_start).",
+        "height": 220,
+        "width": 560,
+        "color": 5
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 667",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "💳 Ціни на основні послуги клініки «Галмед»\n\n🩺 Первинна консультація терапевта — 650 грн\n❤️ Консультація кардіолога — 850 грн\n🧴 Консультація дерматолога — 750 грн\n👶 Консультація педіатра — 700 грн\n🌸 Консультація гінеколога — 800 грн\n🔎 УЗД щитоподібної залози — 550 грн\n📈 ЕКГ з розшифровкою — 350 грн\n🧪 Загальний аналіз крові — 220 грн\n\nПовний прайс-лист — на рецепції або за телефоном +38 (067) 210-21-21.",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Напрямки лікування",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Умови прийому",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Ціни на послуги",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Контакти та запис",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Ціни на послуги",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "📞 Контакти та запис — клініка «Галмед»\n\n📍 Адреса: м. Львів, вул. Здорова, 21\n☎️ Рецепція: +38 (067) 210-21-21\n✉️ E-mail: info@halmed.example\n⏰ Пн–Пт 08:00–20:00, Сб 09:00–15:00, Нд — вихідний\n\n📝 Записатися на прийом:\n• за телефоном рецепції;\n• через онлайн-форму запису на сайті клініки.\nСкасування чи перенесення — не пізніше ніж за 24 год.",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Напрямки лікування",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Умови прийому",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Ціни на послуги",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "Контакти та запис",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Контакти та запис",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Маршрутизація (Switch)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Маршрутизація (Switch)": {
+      "main": [
+        [
+          {
+            "node": "Напрямки лікування",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Умови прийому",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ціни на послуги",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Контакти та запис",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Привітання (/start)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Стандартна відповідь",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "binaryMode": "separate"
+  }
+}

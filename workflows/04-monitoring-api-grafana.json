@@ -1,0 +1,220 @@
+{
+  "name": "ЛР5 · API моніторингу «Галмед» для Grafana",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "clinic/satisfaction",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Webhook: /clinic/satisfaction",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list",
+          "cachedResultName": "Відгуки пацієнтів клініки «Галмед» (Відповіді)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1419739370,
+          "mode": "list",
+          "cachedResultName": "Відповіді форми (1)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Google Sheets: відгуки",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        120
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Обчислення інтегральної оцінки задоволеності для кожного відгуку\nreturn $input.all()\n  .filter(i => i.json[\"Оцінка лікаря\"] !== undefined && i.json[\"Оцінка лікаря\"] !== \"\")\n  .map(i => {\n    const r = i.json;\n    const a = Number(r[\"Оцінка лікаря\"]);\n    const b = Number(r[\"Оцінка умов прийому\"]);\n    const c = Number(r[\"Якість діагностики\"]);\n    return { json: {\n      date: r[\"Дата прийому\"],\n      specialist: r[\"Фахівець\"],\n      doctor_rating: a,\n      conditions_rating: b,\n      diagnostics_rating: c,\n      integral: Math.round(((a + b + c) / 3) * 100) / 100\n    }};\n  });"
+      },
+      "id": "YOUR_ID",
+      "name": "Інтегральна оцінка",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Відповідь: satisfaction",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "path": "clinic/doctors",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Webhook: /clinic/doctors",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "aggregate",
+        "collection": "appointments",
+        "query": "[\n  { \"$group\": { \"_id\": \"$doctor\", \"count\": { \"$sum\": 1 } } },\n  { \"$sort\": { \"count\": -1 } }\n]"
+      },
+      "id": "YOUR_ID",
+      "name": "MongoDB: записи за лікарями",
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        420
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Формат для Grafana: _id → doctor, count → appointments\nreturn $input.all().map(i => ({ json: { doctor: i.json._id, appointments: i.json.count } }));"
+      },
+      "id": "YOUR_ID",
+      "name": "Формат для Grafana",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Відповідь: doctors",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ЛР5 · HTTP API моніторингу для Grafana\nGET http://localhost:5678/webhook/clinic/satisfaction — відгуки з Google Sheets + інтегральна оцінка (О1+О2+О3)/3.\nGET http://localhost:5678/webhook/clinic/doctors — агрегація MongoDB $group за лікарем.\nПісля **Publish** адреси працюють постійно (production URL). Grafana: джерело JSON API з URL http://localhost:5678/webhook/",
+        "height": 220,
+        "width": 760,
+        "color": 5
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 501",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook: /clinic/satisfaction": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets: відгуки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets: відгуки": {
+      "main": [
+        [
+          {
+            "node": "Інтегральна оцінка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Інтегральна оцінка": {
+      "main": [
+        [
+          {
+            "node": "Відповідь: satisfaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: /clinic/doctors": {
+      "main": [
+        [
+          {
+            "node": "MongoDB: записи за лікарями",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB: записи за лікарями": {
+      "main": [
+        [
+          {
+            "node": "Формат для Grafana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Формат для Grafana": {
+      "main": [
+        [
+          {
+            "node": "Відповідь: doctors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv"
+  }
+}

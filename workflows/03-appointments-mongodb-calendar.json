@@ -1,0 +1,226 @@
+{
+  "name": "ЛР4 · Запис на прийом «Галмед» → MongoDB → Google Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list",
+          "cachedResultName": "Запис на прийом — клініка «Галмед» (Відповіді)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2117636569,
+          "mode": "list",
+          "cachedResultName": "Відповіді форми (1)",
+          "cachedResultUrl": "YOUR_GOOGLE_SHEET_URL"
+        },
+        "event": "rowAdded",
+        "options": {
+          "valueRender": "FORMATTED_VALUE",
+          "dateTimeRenderOption": "FORMATTED_STRING"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "YOUR_ID",
+              "name": "patient_name",
+              "value": "={{ String($json[\"Ім'я пацієнта\"]).trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "phone",
+              "value": "={{ String($json[\"Номер телефону\"]).replace(/[\\s()-]/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "direction",
+              "value": "={{ $json[\"Оберіть напрямок\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "doctor",
+              "value": "={{ $json[\"Бажаний лікар\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "visit_date",
+              "value": "={{ DateTime.fromFormat($json[\"Дата запису\"], 'dd.MM.yyyy').toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "visit_time",
+              "value": "={{ DateTime.fromFormat(String($json[\"Час запису\"]), 'H:mm:ss').toFormat('HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "visit_start",
+              "value": "={{ DateTime.fromFormat($json[\"Дата запису\"] + ' ' + $json[\"Час запису\"], 'dd.MM.yyyy H:mm:ss', { zone: 'Europe/Kyiv' }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "complaints",
+              "value": "={{ $json[\"Короткий опис скарг\"] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "status",
+              "value": "new",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "source",
+              "value": "google_form",
+              "type": "string"
+            },
+            {
+              "id": "YOUR_ID",
+              "name": "created_at",
+              "value": "={{ DateTime.fromFormat($json[\"Позначка часу\"], 'dd.MM.yyyy H:mm:ss', { zone: 'Europe/Kyiv' }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "YOUR_ID",
+      "name": "Перетворення даних",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "appointments",
+        "fields": "patient_name,phone,direction,doctor,visit_date,visit_time,visit_start,complaints,status,source,created_at",
+        "options": {
+          "dateFields": "visit_start,created_at"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "MongoDB: запис у appointments",
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_ID"
+        },
+        "start": "={{ new Date($json.visit_start).toISOString() }}",
+        "end": "={{ new Date(new Date($json.visit_start).getTime() + 30 * 60000).toISOString() }}",
+        "additionalFields": {
+          "summary": "=Прийом: {{ $json.patient_name }} — {{ $json.direction }}",
+          "description": "=Пацієнт: {{ $json.patient_name }}\nТелефон: {{ $json.phone }}\nНапрямок: {{ $json.direction }}\nЛікар: {{ $json.doctor }}\nЧас: {{ $json.visit_date }} {{ $json.visit_time }}\n(скарги пацієнта в календар не передаються — Політика даних клініки)",
+          "location": "м. Львів, вул. Здорова, 21"
+        }
+      },
+      "id": "YOUR_ID",
+      "name": "Google Calendar: подія прийому",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ЛР4 · Запис на прийом → MongoDB → Google Calendar\nETL: **Extract** — тригер, **Transform** — «Перетворення даних», **Load** — MongoDB, далі подія в календарі (30 хв).\n\nCredentials: Google Sheets Trigger OAuth2, MongoDB (Connection String `mongodb://localhost:27017`, база `halmed_clinic`), Google Calendar OAuth2.\nПеред першим запуском: `mongosh init_halmed_db.js`.\nКалендар бере дані з виходу MongoDB ($json), тому помилки «Multiple matches» немає.",
+        "height": 260,
+        "width": 700,
+        "color": 5
+      },
+      "id": "YOUR_ID",
+      "name": "Примітка 273",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Перетворення даних",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Перетворення даних": {
+      "main": [
+        [
+          {
+            "node": "MongoDB: запис у appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB: запис у appointments": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: подія прийому",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv"
+  }
+}
